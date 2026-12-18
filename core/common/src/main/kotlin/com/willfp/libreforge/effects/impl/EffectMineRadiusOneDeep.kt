@@ -14,11 +14,13 @@ import com.willfp.libreforge.triggers.TriggerData
 import com.willfp.libreforge.triggers.TriggerParameter
 import org.bukkit.Material
 import org.bukkit.block.Block
+import org.bukkit.entity.Player
+import org.bukkit.util.BoundingBox
 import org.bukkit.util.Vector
 import kotlin.math.abs
 
 object EffectMineRadiusOneDeep : MineBlockEffect<NoCompileData>("mine_radius_one_deep") {
-    override val description = "Mines blocks in a radius around the triggered block, only one layer deep. The layer is aligned to the direction the player is facing, or always flat if plane is set to horizontal."
+    override val description = "Mines blocks in a radius around the triggered block, only one layer deep. The layer lies on the face of the block the player hit, or always flat if plane is set to horizontal."
     override val categories = setOf("world")
 
     override val parameters = setOf(
@@ -71,11 +73,13 @@ object EffectMineRadiusOneDeep : MineBlockEffect<NoCompileData>("mine_radius_one
         )
         optional(
             "plane",
-            description = "The orientation of the flat layer. 'facing' aligns it to the direction the " +
-                    "player is looking, 'horizontal' always uses the flat layer at the triggered block's Y.",
+            description = "The orientation of the flat layer. 'facing' lays it on the face of the triggered " +
+                    "block the player is looking at (falling back to the look direction when the player's " +
+                    "line of sight misses the block), 'look' always uses the dominant axis of the look " +
+                    "direction, 'horizontal' always uses the flat layer at the triggered block's Y.",
             type = ArgType.STRING,
             default = "facing",
-            choices = listOf("facing", "horizontal")
+            choices = listOf("facing", "look", "horizontal")
         )
     }
 
@@ -98,7 +102,8 @@ object EffectMineRadiusOneDeep : MineBlockEffect<NoCompileData>("mine_radius_one
 
         val ignoreVector = when (config.getStringOrNull("plane")?.lowercase()) {
             "horizontal" -> Vector(0.0, 1.0, 0.0)
-            else -> player.location.direction.simplify()
+            "look" -> player.location.direction.simplify()
+            else -> hitFaceNormal(player, block) ?: player.location.direction.simplify()
         }
 
         for (x in (-radius..radius)) {
@@ -177,5 +182,24 @@ object EffectMineRadiusOneDeep : MineBlockEffect<NoCompileData>("mine_radius_one
         player.breakBlocksSafely(blocks, preventTriggers)
 
         return true
+    }
+
+    /**
+     * The normal of the face of [block] the player's line of sight enters, or null when it misses.
+     *
+     * Intersects the eye ray with the block's full cube instead of ray tracing the world: no block
+     * reads (safe on any Folia region thread), and it still works when the block is already gone.
+     */
+    private fun hitFaceNormal(player: Player, block: Block): Vector? {
+        val eye = player.eyeLocation
+        val direction = eye.direction
+        if (direction.lengthSquared() == 0.0) {
+            return null
+        }
+
+        val cube = BoundingBox.of(block)
+        val hit = cube.rayTrace(eye.toVector(), direction, 16.0) ?: return null
+
+        return hit.hitBlockFace?.direction
     }
 }
