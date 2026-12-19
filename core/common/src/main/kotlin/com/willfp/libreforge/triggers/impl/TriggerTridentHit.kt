@@ -77,6 +77,10 @@ object TriggerTridentHit : Trigger("trident_hit") {
         val victim = event.entity as? LivingEntity ?: return
         val shooter = trident.shooter as? LivingEntity ?: return
 
+        if (event.isEnchantmentDamage) {
+            return
+        }
+
         @Suppress("UNCHECKED_CAST")
         this.dispatch(
             shooter.toDispatcher(),

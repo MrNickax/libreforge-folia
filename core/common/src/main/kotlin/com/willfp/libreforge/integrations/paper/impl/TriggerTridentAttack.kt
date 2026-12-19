@@ -7,6 +7,7 @@ import com.willfp.libreforge.toDispatcher
 import com.willfp.libreforge.triggers.Trigger
 import com.willfp.libreforge.triggers.TriggerData
 import com.willfp.libreforge.triggers.TriggerParameter
+import com.willfp.libreforge.triggers.impl.isEnchantmentDamage
 import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
 import org.bukkit.entity.Trident
@@ -61,6 +62,10 @@ object TriggerTridentAttack : Trigger("trident_attack") {
         val victim = event.entity as? LivingEntity ?: return
 
         val shooter = trident.shooter as? LivingEntity ?: return
+
+        if (event.isEnchantmentDamage) {
+            return
+        }
 
         @Suppress("UNCHECKED_CAST")
         this.dispatch(

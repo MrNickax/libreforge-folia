@@ -36,6 +36,10 @@ object TriggerProjectileHit : Trigger("projectile_hit") {
         TriggerParameter.VELOCITY
     )
 
+    override fun postRegister() {
+        ShotHolders.register()
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun handle(event: ProjectileHitEvent) {
         val projectile = event.entity
@@ -58,7 +62,8 @@ object TriggerProjectileHit : Trigger("projectile_hit") {
                 block = event.hitBlock,
                 event = event,
                 velocity = projectile.velocity
-            )
+            ),
+            forceHolders = ShotHolders.of(projectile)
         )
     }
 
@@ -67,6 +72,10 @@ object TriggerProjectileHit : Trigger("projectile_hit") {
         val arrow = event.damager as? Arrow ?: return
         val victim = event.entity as? LivingEntity ?: return
         val shooter = arrow.shooter as? LivingEntity ?: return
+
+        if (event.isEnchantmentDamage) {
+            return
+        }
 
         this.dispatch(
             shooter.toDispatcher(),
@@ -77,7 +86,8 @@ object TriggerProjectileHit : Trigger("projectile_hit") {
                 event = event,
                 velocity = arrow.velocity,
                 projectile = arrow
-            )
+            ),
+            forceHolders = ShotHolders.of(arrow)
         )
     }
 }

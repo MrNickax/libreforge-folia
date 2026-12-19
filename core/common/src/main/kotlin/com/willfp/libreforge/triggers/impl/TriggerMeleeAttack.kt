@@ -47,6 +47,12 @@ object TriggerMeleeAttack : Trigger("melee_attack") {
             return
         }
 
+        // An EcoPlus enchantment's damage reaches the server as the owner's attack. It is not a
+        // swing of what they hold now, and the casting weapon's bonuses are already in it.
+        if (event.isEnchantmentDamage) {
+            return
+        }
+
         // Atomic check-and-add; skip if this victim is already being processed (re-entry)
         if (!processingEntities.add(victim.uniqueId)) {
             return

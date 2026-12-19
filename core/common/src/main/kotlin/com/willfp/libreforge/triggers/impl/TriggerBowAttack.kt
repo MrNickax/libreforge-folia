@@ -35,12 +35,25 @@ object TriggerBowAttack : Trigger("bow_attack") {
         TriggerParameter.VALUE
     )
     
+    override fun postRegister() {
+        ShotHolders.register()
+    }
+
+    /**
+     * Fires the shooter's arrow effects, with the holders they had when the arrow was loosed:
+     * swapping the bow for another weapon mid-flight no longer trades the bow's effects for that
+     * weapon's. An EcoPlus enchantment's own damage is skipped, its weapon's bonuses already in it.
+     */
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     fun handle(event: EntityDamageByEntityEvent) {
         val arrow = event.damager
         val victim = event.entity as? LivingEntity ?: return
 
         if (arrow !is AbstractArrow || arrow is Trident) {
+            return
+        }
+
+        if (event.isEnchantmentDamage) {
             return
         }
 
@@ -56,7 +69,8 @@ object TriggerBowAttack : Trigger("bow_attack") {
                 velocity = arrow.velocity,
                 projectile = arrow,
                 value = event.finalDamage
-            )
+            ),
+            forceHolders = ShotHolders.of(arrow)
         )
     }
 }
